@@ -1,3 +1,6 @@
+// Same breakpoint as the responsive block in style.css
+const compactLayout = window.matchMedia("(max-width: 1000px)");
+
 // Cache DOM elements using a more organized approach
 const elements = {
     modal: document.getElementById('modal'),
@@ -306,9 +309,6 @@ const game = {
 
         label.appendChild(input);
 
-        const translateX = helpers.getRandomInRange(-300, 250);
-        const translateY = helpers.getRandomInRange(-250, 50);
-
         const size = helpers.getRandomInRange(50, 100);
 
         label.style.width = `${size}px`
@@ -316,7 +316,24 @@ const game = {
         label.style.background = `url('./Sprites/${gameState.selectedTarget}.png')`;
         label.style.backgroundSize = "cover";
         label.style.backgroundPosition = "center";
-        label.style.transform = `translate(${translateX}%, ${translateY}%)`;
+
+        if (compactLayout.matches) {
+            // Small screens: place the target anywhere inside the visible
+            // play area, below the score bar and above the weapon
+            const area = elements.gamePreview;
+            const navbar = document.getElementById("navbar");
+            const top = (navbar ? navbar.offsetHeight : 0) + 8;
+            const bottom = area.clientHeight - elements.weapon.offsetHeight * 0.6;
+            const maxLeft = Math.max(0, area.clientWidth - size);
+            const maxTop = Math.max(top, bottom - size);
+
+            label.style.left = `${helpers.getRandomInRange(0, maxLeft)}px`;
+            label.style.top = `${helpers.getRandomInRange(top, maxTop)}px`;
+        } else {
+            const translateX = helpers.getRandomInRange(-300, 250);
+            const translateY = helpers.getRandomInRange(-250, 50);
+            label.style.transform = `translate(${translateX}%, ${translateY}%)`;
+        }
 
         const handleClick = (event) => {
             event.preventDefault();
@@ -479,7 +496,12 @@ document.addEventListener('keydown', function (event) {
     }
 });
 
-elements.gamePreview.addEventListener('mousemove', (e) => {
+// Pointer events cover the mouse as well as touch, so the weapon also
+// follows the finger on phones
+elements.gamePreview.addEventListener('pointermove', moveWeapon);
+elements.gamePreview.addEventListener('pointerdown', moveWeapon);
+
+function moveWeapon(e) {
     if (gameState.isActive && gameState.isPlaying) {
 
         const gamePreviewRect = elements.gamePreview.getBoundingClientRect();
@@ -491,7 +513,7 @@ elements.gamePreview.addEventListener('mousemove', (e) => {
 
         elements.weapon.style.left = `${clampedX + offset}px`;
     }
-})
+}
 
 elements.gamePreview.addEventListener('mouseleave', () => { })
 
